@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.9.0 (unreleased)
+
+- What its tools say names Deck's terminal tools without the `deck_` prefix (`term_read`). Needs
+  Deck 1.24.0.
+
 ## 1.8.0 (2026-11-27)
 
 - A running app shows under its project in Deck's workspace sidebar, with its device and whether it
