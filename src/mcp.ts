@@ -176,7 +176,7 @@ export function register(server: McpServer, deck: DeckMcp) {
               method: "POST", body: JSON.stringify({ id: run.id, keys: [key] }),
             });
             if (!r.ok) return ok(`Deck refused the keystroke: ${r.status} ${await r.text()}`);
-            return ok(`Sent '${key}' to the pane running ${run.device}. Read it with deck_term_read.`);
+            return ok(`Sent '${key}' to the pane running ${run.device}. Read it with term_read.`);
           }
           const r = await command(op, { id: run.id });
           if (!r.ok) return ok(`Deck refused the command: ${r.status} ${await r.text()}`);
@@ -211,7 +211,7 @@ export function register(server: McpServer, deck: DeckMcp) {
   server.tool(
     "flutter_log",
     "Read a Deck-run app's output — build progress, print/debugPrint, and developer.log lines " +
-      "that a plain `flutter run` never shows. Only for [deck] runs; use deck_term_read for a pane.",
+      "that a plain `flutter run` never shows. Only for [deck] runs; use term_read for a pane.",
     {
       id: z.string().optional().describe("run id from flutter_list; omit when only one app is running"),
       lines: z.number().int().positive().max(200).default(40),
@@ -220,7 +220,7 @@ export function register(server: McpServer, deck: DeckMcp) {
     async ({ id, lines, filter }) => {
       const runs = pluginRuns();
       if (!runs.length) {
-        return ok("No Deck-run app. A `flutter run` in a terminal pane is read with deck_term_read instead.");
+        return ok("No Deck-run app. A `flutter run` in a terminal pane is read with term_read instead.");
       }
       const run = id ? runs.find((r) => r.id === id) : runs.length === 1 ? runs[0] : undefined;
       if (!run) {
