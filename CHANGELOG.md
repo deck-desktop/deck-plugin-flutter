@@ -2,6 +2,10 @@
 
 ## 1.9.0 (unreleased)
 
+- Runs are remembered: after Deck restarts, each is back in the sidebar and the Flutter panel,
+  stopped, with Run again and Close.
+- A run's sidebar row shows the Flutter icon from the Editor's icon theme. An older Deck keeps the
+  "F" tile.
 - What its tools say names Deck's terminal tools without the `deck_` prefix (`term_read`). Needs
   Deck 1.24.0.
 
