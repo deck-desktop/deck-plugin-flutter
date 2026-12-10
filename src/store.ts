@@ -7,7 +7,7 @@
 //
 // This owns the whole lifecycle of a daemon-driven run: spawn, the event subscription, the VM
 // Service socket, the log buffer, and the commands. The UI reads and calls; it holds nothing.
-import { procStream, procWrite, procKill, configWrite, setDebugTargets, isWindows } from "../shim/bridge.js";
+import { procStream, procWrite, procKill, configRead, configWrite, setDebugTargets, isWindows } from "../shim/bridge.js";
 import { listen } from "@tauri-apps/api/event";
 import { notify, dismissNotification } from "../shim/ui.js";
 import {
@@ -95,6 +95,7 @@ const publish = () => {
     subs.forEach((f) => f());
     publishState();
     publishTargets();
+    remember();
   }, 100);
 };
 
@@ -559,6 +560,35 @@ if (handed) {
     if (run.wsUri && run.status !== "ended") attachLogging(run, run.wsUri);
   }
   publish();
+}
+
+// The runs in the panel and the sidebar are remembered (`remembered-runs`: project and device), so
+// after Deck restarts each is back, stopped, with its Run again and Close as before. Close forgets it.
+// A plugin reload hands the runs on instead (above), so only a fresh window brings them back.
+const REMEMBER_KEY = "remembered-runs";
+type Remembered = { cwd: string; deviceId: string; deviceName: string };
+const specKey = (r: Remembered) => `${r.cwd.toLowerCase()}|${r.deviceId}`;
+let rememberedText: string | null = handed ? "" : null;
+function remember() {
+  if (rememberedText === null) return; // not read yet: writing now would drop the last session's
+  const seen = new Set<string>();
+  const list = [...runs.values()].map((r) => ({ cwd: r.cwd, deviceId: r.deviceId, deviceName: r.deviceName }))
+    .filter((r) => !seen.has(specKey(r)) && !!seen.add(specKey(r)));
+  const text = JSON.stringify(list);
+  if (text === rememberedText) return;
+  rememberedText = text;
+  void configWrite(REMEMBER_KEY, text).catch((e) => console.warn("[flutter] remembered runs save failed", e));
+}
+if (!handed) {
+  void configRead(REMEMBER_KEY).then((t) => {
+    const live = new Set([...runs.values()].map(specKey));
+    for (const [i, s] of (t.trim() ? JSON.parse(t) as Remembered[] : []).entries()) {
+      if (live.has(specKey(s))) continue;
+      const id = `flutter-${Date.now().toString(36)}-${i}`;
+      runs.set(id, { id, cwd: s.cwd, deviceId: s.deviceId, deviceName: s.deviceName, appId: "", status: "ended", stopRequested: true, log: [], net: [] });
+    }
+    rememberedText = t;
+  }).catch((e) => { rememberedText = ""; console.warn("[flutter] remembered runs load failed", e); }).finally(publish);
 }
 
 /** Forget an ended run, closing its socket. Its exit card goes with it, as on a restart, which

@@ -31,7 +31,8 @@ const menuOf = (r: store.Run): SidebarRow["menu"] => r.status === "ended"
 
 const rowOf = (r: store.Run): SidebarRow => ({
   id: r.id, cwd: r.cwd,
-  icon: { text: "F", color: "rgb(var(--tone-sky-300))" },
+  // The Flutter icon from Deck's icon theme; the "F" tile on a Deck from before `file`.
+  icon: { text: "F", color: "rgb(var(--tone-sky-300))", file: ".metadata" },
   label: "Flutter", detail: r.deviceName,
   status: stateOf(r),
   title: `Flutter on ${r.deviceName}${r.sdk?.version ? ` (${r.sdk.version})` : ""}\n${r.cwd}`,
