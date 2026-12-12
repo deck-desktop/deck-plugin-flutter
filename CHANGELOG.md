@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.9.0 (unreleased)
+## 1.9.0 (2026-12-12)
 
 - Runs are remembered: after Deck restarts, each is back in the sidebar and the Flutter panel,
   stopped, with Run again and Close.
