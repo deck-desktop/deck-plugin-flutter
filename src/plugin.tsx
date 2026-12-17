@@ -705,3 +705,6 @@ export function dispose() {
   store.dispose();
   if (onSaved) window.removeEventListener("deck-file-saved", onSaved);
 }
+
+// Its tab on Deck's phone app: the apps, the runs and their logs, drawn for a phone (mobile/Mobile.tsx).
+export { Mobile } from "./mobile/Mobile";
