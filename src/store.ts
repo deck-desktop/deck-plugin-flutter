@@ -72,6 +72,11 @@ export interface Run {
  */
 const MAX_LOG = 5000;
 
+// On Deck's phone app (where window.__deck.mobile is) this file is imported only for the plugin's Mobile view, which
+// reads the PC's runs from what this copy publishes and asks it to act (mobile/Mobile.tsx): the phone's copy starts
+// nothing, so it writes no published state, reads no remembered runs and takes no commands.
+const onPhone = !!(window as unknown as { __deck?: { mobile?: unknown } }).__deck?.mobile;
+
 const runs = new Map<string, Run>();
 const subs = new Set<() => void>();
 let lineSeq = 0;
@@ -166,7 +171,7 @@ function publishTargets() {
 
 // A fresh webview has no runs, and the file still holds the last session's. Clearing it at module
 // scope stops an agent reporting an app that died with the previous window.
-void configWrite(STATE_KEY, JSON.stringify({ runs: [] })).catch((e) => console.warn("[flutter] run state save failed", e));
+if (!onPhone) void configWrite(STATE_KEY, JSON.stringify({ runs: [] })).catch((e) => console.warn("[flutter] run state save failed", e));
 
 export const subscribe = (fn: () => void) => { subs.add(fn); return () => { subs.delete(fn); } };
 export const getRuns = () => snapshot;
@@ -488,7 +493,7 @@ export function clearLog(id: string) {
  *
  * Fire-and-forget by design; the caller reads the published state afterwards to see what happened.
  */
-const unCommand = listen<{ plugin: string; op: string; args: Record<string, unknown> }>("plugin-command", (e) => {
+const unCommand = onPhone ? Promise.resolve(() => {}) : listen<{ plugin: string; op: string; args: Record<string, unknown> }>("plugin-command", (e) => {
   const { plugin, op, args } = e.payload;
   if (plugin !== "flutter") return;
   const id = typeof args?.id === "string" ? args.id : "";
@@ -579,7 +584,7 @@ function remember() {
   rememberedText = text;
   void configWrite(REMEMBER_KEY, text).catch((e) => console.warn("[flutter] remembered runs save failed", e));
 }
-if (!handed) {
+if (!handed && !onPhone) {
   void configRead(REMEMBER_KEY).then((t) => {
     const live = new Set([...runs.values()].map(specKey));
     for (const [i, s] of (t.trim() ? JSON.parse(t) as Remembered[] : []).entries()) {
